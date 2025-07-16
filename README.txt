@@ -1,0 +1,1 @@
+The program is designed to work with weather api's business level subscription.
