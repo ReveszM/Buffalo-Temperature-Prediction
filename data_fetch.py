@@ -6,7 +6,7 @@ from datetime import date, timedelta
 from api_key import get_api_key
 
 _data_file_name = "data.csv"
-_data_start_date = date(2025, 1, 1) # year/month/day
+_data_start_date = date(2010, 1, 1) # year/month/day
 
 # Format of each row in the data file: 
 # Year/Month/Day/MaxTemp/MinTemp/AvgTemp
@@ -36,8 +36,8 @@ def fetch_data():
         
         cur_date = fetch_start_date
         while cur_date <= fetch_end_date:
-            if cur_date.month == 1 and cur_date.day == 1:
-                print("Fetching {0}/{1}...".format(cur_date.year, cur_date.month)
+            if cur_date.day == 1:
+                print("Fetching {0}/{1}...".format(cur_date.year, str(cur_date.month).zfill(2)))
             
             date_to_write = [cur_date.year, cur_date.month, cur_date.day]
             api_data_to_write = _get_data_from_api(api_key, cur_date)
