@@ -1,5 +1,6 @@
 import requests
 import os
+import csv
 from datetime import date, timedelta
 
 from api_key import get_api_key
@@ -7,8 +8,8 @@ from api_key import get_api_key
 _data_file_name = "data.csv"
 _data_start_date = date(2025, 1, 1) # year/month/day
 
-# Format of each row the data file: 
-# Year/Month/Day/attribute1/attribute2/attribute3/...
+# Format of each row in the data file: 
+# Year/Month/Day/MaxTemp/MinTemp/AvgTemp
 
 # If the data file doesn't exist, creates it and fetches all
 # data from _data_start_date to yesterday
@@ -35,12 +36,16 @@ def fetch_data():
         
         cur_date = fetch_start_date
         while cur_date <= fetch_end_date:
+            if cur_date.month == 1 and cur_date.day == 1:
+                print("Fetching {0}/{1}...".format(cur_date.year, cur_date.month)
+            
             date_to_write = [cur_date.year, cur_date.month, cur_date.day]
             api_data_to_write = _get_data_from_api(api_key, cur_date)
             all_data_to_write = date_to_write + api_data_to_write
             spamwriter.writerow(all_data_to_write)
             
             cur_date += timedelta(days = 1)
+    print("Finished fetching data.")
 
 def _get_file_last_date():
     with open(_data_file_name, newline='') as csvfile:
@@ -59,25 +64,23 @@ def _get_yesterday_date():
     yesterday = today - timedelta(days = 1)                    
     return yesterday
     
-def _get_data_from_api(api_key, date):
-    return [1, 1, 1]
-    
-
-def test():
+def _get_data_from_api(api_key, query_date):    
+    year_str = str(query_date.year)
+    month_str = str(query_date.month).zfill(2)
+    day_str = str(query_date.day).zfill(2)
+    date_str = "{0}-{1}-{2}".format(year_str, month_str, day_str)
     
     base_url = "http://api.weatherapi.com/v1"
     api_method = "/history.json"
     full_url = base_url + api_method
     payload = {"key": api_key, 
-        "q": "Buffalo", "dt": start_date}
+        "q": "Buffalo", "dt": date_str}
     
-    try:
-        response = requests.get(full_url, params = payload)
-    except Exception as e:
-        print("API request failed")
-        print(f"Exception: {e}")
-        return
-        
-        
-        
-    return response.text
+    response = requests.get(full_url, params = payload)
+    request_data = response.json()
+    
+    maxtemp = request_data["forecast"]["forecastday"][0]["day"]["maxtemp_c"]
+    mintemp = request_data["forecast"]["forecastday"][0]["day"]["mintemp_c"]
+    avgtemp = request_data["forecast"]["forecastday"][0]["day"]["avgtemp_c"]
+    
+    return [maxtemp, mintemp, avgtemp]
