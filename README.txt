@@ -5,3 +5,4 @@ The relevant fields are History Weather/Day/maxtemp_c, mintemp_c, and avgtemp_c.
 ---- UPDATE what these are.
 
 Training data can be fetched using data_fetch.fetch_data().
+The data can be visualized using data_visualize.visualize_data().
