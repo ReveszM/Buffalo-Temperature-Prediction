@@ -1,9 +1,10 @@
-# This file implements a simple model, and data-loading and model-evaluation
-# The goal it to experiment and learn before moving on to more robust and 
-# complex models, data-loading, and evaluation
+# This file implements a simple model, data-loading and model-evaluation
+# The goal was to experiment and learn before moving on to more robust and 
+# complex models and more modular implementations
 
 from math import pi, sin, cos
 import numpy as np
+import pandas as pd
 import matplotlib.pyplot as plt
 import torch
 import torch.nn as nn
@@ -14,7 +15,7 @@ from torch.optim.lr_scheduler import ReduceLROnPlateau
 from data_load import load_data
 
 def run():
-    X_train, Y_train, X_validate, Y_validate, X_test, Y_test = _create_tensor_datasets(10, 0.7, 0.2)
+    X_train, Y_train, X_validate, Y_validate, X_test, Y_test = _create_tensor_datasets(100, 0.7, 0.2)
     best_model_weights, train_history, validate_history = _train(X_train, Y_train, X_validate, Y_validate, ExperimentRNN())
     _plot_training(train_history, validate_history)
     
@@ -23,8 +24,90 @@ def run():
     test_optimizer = torch.optim.Adam(model.parameters(), lr = 1e-5, weight_decay = 0)
     test_loss_fn = nn.MSELoss(reduction = "mean")
     predictions = _rolling_origin_prediction(X_validate, Y_validate, X_test, Y_test, model, test_loss_fn, test_optimizer)
+    _calculate_statistics(predictions)
+    _plot_results(predictions)
     
+def _calculate_statistics(predictions):
+    _calculate_statistics_one_feature(predictions, "maxtemp")
+    _calculate_statistics_one_feature(predictions, "avgtemp")
+    _calculate_statistics_one_feature(predictions, "mintemp")
+
     
+def _calculate_statistics_one_feature(predictions, feature):
+    print("Statistics for {0}:".format(feature))
+    pred_series = pd.Series(predictions[feature])
+    original_data = load_data()
+    num_predictions = len(pred_series)
+    start_idx = len(original_data[feature]) - num_predictions
+    end_idx = len(original_data[feature]) - 1
+    ground_truth = original_data[feature].iloc[start_idx : end_idx + 1].reset_index(drop = True)
+    
+    print("The MAE of our predictions is: {0}".format(_mean_absolute_error(pred_series, ground_truth)))
+    
+    predictions_yesterday = ground_truth.copy()
+    for i in range(1, len(predictions_yesterday)):
+        predictions_yesterday[i] = ground_truth[i - 1]
+    predictions_yesterday = predictions_yesterday.drop(labels = [0])
+    shorter_ground_truth = ground_truth.drop(labels = [0])
+    
+    print("The MAE of using the prior day's values as predictions: {0}".format(_mean_absolute_error(predictions_yesterday, shorter_ground_truth)))
+    print()
+    
+def _mean_absolute_error(a, b):
+    err = a - b
+    abs_err = err.abs()
+    mean_abs_err = abs_err.mean()
+    return mean_abs_err
+    
+def _plot_results(predictions):
+    _plot_result("maxtemp", predictions)
+    _plot_result("avgtemp", predictions)
+    _plot_result("mintemp", predictions)
+    
+def _plot_result(feature, predictions):
+    original_data = load_data()
+    original_data["date"] = pd.to_datetime(original_data[["year", "month", "day"]])
+    pred_series = pd.Series(predictions[feature])
+    num_predictions = len(pred_series)
+    start_idx = len(original_data["date"]) - num_predictions
+    end_idx = len(original_data["date"]) - 1
+    
+    fig, axes = plt.subplots(nrows = 2, figsize = (16, 2*6))
+    
+    ground_truth = original_data[feature].iloc[start_idx : end_idx + 1].reset_index(drop = True)
+    abs_diff = []
+    for i in range(num_predictions):
+        diff = predictions[feature][i] - ground_truth[i]
+        abs_diff.append(abs(diff))
+    
+    x = original_data["date"].iloc[start_idx : end_idx + 1].reset_index(drop = True)
+    
+    start_date = original_data["date"].iloc[start_idx]
+    end_date = original_data["date"].iloc[end_idx]
+    x_ticks = pd.date_range(start = start_date,
+        end = end_date, freq = "SMS")
+    axes[0].set_xticks(x_ticks)
+    axes[1].set_xticks(x_ticks)
+    axes[0].tick_params(axis = "x", labelrotation = 60)
+    axes[1].tick_params(axis = "x", labelrotation = 60)
+    axes[0].set_xlim(start_date, end_date)
+    axes[1].set_xlim(start_date, end_date)
+    
+    axes[0].plot(x, ground_truth, label = "ground truth", color = "green")
+    axes[0].plot(x, pred_series, label = "predictions", color = "red")
+    axes[0].set_title(feature + ": Measured VS Predicted Values")
+    axes[0].set_xlabel("time")
+    axes[0].set_ylabel("temperature (C)")
+    axes[0].grid()
+    axes[0].legend()
+    
+    axes[1].plot(x, abs_diff)
+    axes[1].set_title(feature + ": Absolue Difference of Measured and Predicted Values")
+    axes[1].set_xlabel("time")
+    axes[1].set_ylabel("Difference (C)")
+    axes[1].grid()
+    
+    fig.savefig("experiment_"+feature, bbox_inches = "tight")
     
 def _rolling_origin_prediction(X_validate, Y_validate, X_test, Y_test, model, loss_fn, optimizer):   
     test_len = len(Y_test)
@@ -69,10 +152,10 @@ def _rolling_origin_prediction(X_validate, Y_validate, X_test, Y_test, model, lo
  
 
 def _plot_training(train_history, validate_history):
-    _plot_two(train_history["avg_loss"], validate_history["avg_loss"], "traing", "validate", "loss", "")
-    _plot_two(train_history["avg_eval"], validate_history["avg_eval"], "traing", "validate", "eval_AME", "")
+    _plot_two(train_history["avg_loss"], validate_history["avg_loss"], "traing", "validate", "loss", "", "epoch")
+    _plot_two(train_history["avg_eval"], validate_history["avg_eval"], "traing", "validate", "eval_AME", "", "epoch")
     
-def _plot_two(y1, y2, label1, label2, title, y_label):
+def _plot_two(y1, y2, label1, label2, title, y_label, x_label):
     fig, axes = plt.subplots()
     
     x = np.array(range(0, len(y1)))
@@ -80,7 +163,7 @@ def _plot_two(y1, y2, label1, label2, title, y_label):
     axes.plot(x, y1, label = label1)
     axes.plot(x, y2, label = label2)
     axes.set_title(title)
-    axes.set_xlabel("epoch")
+    axes.set_xlabel(x_label)
     axes.set_ylabel(y_label)
     axes.grid()
     axes.legend()
@@ -189,18 +272,34 @@ def _train_one_epoch(dataloader, model, loss_fn, evaluate_fn, optimizer):
     print("Train: -- Avg. loss: {0} Avg. evaluation: {1}".format(avg_loss, avg_eval))
     return avg_loss, avg_eval
     
+# class ExperimentRNN(nn.Module):
+    # def __init__(self):
+        # super().__init__()
+        # self.fc0 = nn.Linear(8, 16)
+        # self.act0 = nn.Tanh()
+        # self.rnn0 = nn.RNN(16, 32, num_layers = 1, batch_first = True)
+        # self.fc1 = nn.Linear(32, 3)
+        
+    # def forward(self, x):
+        # x = self.fc0(x)
+        # x = self.act0(x)
+        # x, _ = self.rnn0(x)
+        # x = x[:, -1]
+        # x = self.fc1(x)
+        # return x
+        
 class ExperimentRNN(nn.Module):
     def __init__(self):
         super().__init__()
-        self.fc0 = nn.Linear(8, 6)
+        self.fc0 = nn.Linear(8, 16)
         self.act0 = nn.Tanh()
-        self.rnn0 = nn.RNN(6, 6, batch_first = True)
-        self.fc1 = nn.Linear(6, 3)
+        self.lstm0 = nn.LSTM(16, 32, num_layers = 2, batch_first = True)
+        self.fc1 = nn.Linear(32, 3)
         
     def forward(self, x):
         x = self.fc0(x)
         x = self.act0(x)
-        x, _ = self.rnn0(x)
+        x, _ = self.lstm0(x)
         x = x[:, -1]
         x = self.fc1(x)
         return x
