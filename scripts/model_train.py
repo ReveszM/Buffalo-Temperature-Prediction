@@ -8,7 +8,7 @@ from torch.optim.lr_scheduler import ReduceLROnPlateau
 # Returns the best model weights for the given model type
 # and two dictionaries containing train and validate metrics 
 # for each epoch
-def train_model(model, X_train, Y_train, X_validate, Y_validate, l2penalty, loss_fn_name = "MSE"):
+def train_model(model, X_train, Y_train, X_validate, Y_validate, l2penalty):
     train_dataset = TensorDataset(X_train, Y_train)
     validate_dataset = TensorDataset(X_validate, Y_validate)
         
@@ -23,10 +23,7 @@ def train_model(model, X_train, Y_train, X_validate, Y_validate, l2penalty, loss
     
     optimizer = torch.optim.Adam(model.parameters(), lr = learning_rate, weight_decay = l2penalty)
     scheduler = ReduceLROnPlateau(optimizer, patience = lr_update_patience)
-    if loss_fn_name == "MSE":
-        loss_fn = nn.MSELoss(reduction = "mean")
-    else:
-        loss_fn = nn.L1Loss(reduction = "mean")
+    loss_fn = nn.MSELoss(reduction = "mean")
     evaluate_fn = nn.L1Loss(reduction = "mean")
     
     # data for each epoch of training

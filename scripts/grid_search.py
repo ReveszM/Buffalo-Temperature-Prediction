@@ -5,44 +5,50 @@ import torch.nn as nn
 from data_load import load_data
 from datasets_build import build_datasets
 from model_train import train_model
+from model_test import test_model
 
 def run():
     data = load_data()
-    X_train, Y_train, X_validate, Y_validate, X_test, Y_test = build_datasets(data, 20, 0.7, 0.2)
-    best_model_weights, train_history, validate_history = train_model(ExperimentRNN(), X_train, Y_train, X_validate, Y_validate, 0, loss_fn_name = "MSE")
+    X_train, Y_train, X_validate, Y_validate, X_test, Y_test = build_datasets(data, 10, 0.7, 0.2)
+    best_model_weights, train_history, validate_history = train_model(ExperimentRNN(), X_train, Y_train, X_validate, Y_validate, 0)
     _plot_training(train_history, validate_history)
-        
-# class ExperimentRNN(nn.Module):
-    # def __init__(self):
-        # super().__init__()
-        # self.fc0 = nn.Linear(6, 8)
-        # self.act0 = nn.Tanh()
-        # self.rnn0 = nn.RNN(8, 32, num_layers = 1, batch_first = True)
-        # self.fc1 = nn.Linear(32, 3)
-        
-    # def forward(self, x):
-        # x = self.fc0(x)
-        # x = self.act0(x)
-        # x, _ = self.rnn0(x)
-        # x = x[:, -1]
-        # x = self.fc1(x)
-        # return x
+    
+    model = ExperimentRNN()
+    model.load_state_dict(best_model_weights)
+    best_model_weights, predictions, maes = test_model(X_validate, Y_validate, X_test, Y_test, model)
+    return maes
         
 class ExperimentRNN(nn.Module):
     def __init__(self):
         super().__init__()
-        self.fc0 = nn.Linear(6, 16)
+        self.fc0 = nn.Linear(6, 8)
         self.act0 = nn.Tanh()
-        self.lstm0 = nn.LSTM(16, 32, num_layers = 1, batch_first = True)
+        self.rnn0 = nn.RNN(8, 32, num_layers = 1, batch_first = True)
         self.fc1 = nn.Linear(32, 3)
         
     def forward(self, x):
         x = self.fc0(x)
         x = self.act0(x)
-        x, _ = self.lstm0(x)
+        x, _ = self.rnn0(x)
         x = x[:, -1]
         x = self.fc1(x)
         return x
+        
+# class ExperimentRNN(nn.Module):
+    # def __init__(self):
+        # super().__init__()
+        # self.fc0 = nn.Linear(6, 16)
+        # self.act0 = nn.Tanh()
+        # self.lstm0 = nn.LSTM(16, 32, num_layers = 1, batch_first = True)
+        # self.fc1 = nn.Linear(32, 3)
+        
+    # def forward(self, x):
+        # x = self.fc0(x)
+        # x = self.act0(x)
+        # x, _ = self.lstm0(x)
+        # x = x[:, -1]
+        # x = self.fc1(x)
+        # return x
         
         
         
