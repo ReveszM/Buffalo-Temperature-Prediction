@@ -5,7 +5,7 @@ from data_preprocess import preprocess_data
 
 
 
-# Taken a dataframe (and other parameters) as input
+# Takes a Pandas dataframe (and other parameters) as input
 # Preprocesses the dataframe
 # Returns many-to-one input-output pairs as pytorch tensors
 def build_datasets(data, sequence_length, train_split, validate_split):

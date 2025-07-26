@@ -5,7 +5,7 @@ from datetime import date, timedelta
 
 from api_key import get_api_key
 
-_data_file_name = "data.csv"
+_data_file_name = "../data.csv"
 _data_start_date = date(2010, 1, 1) # year/month/day
 
 # Format of each row in the data file: 

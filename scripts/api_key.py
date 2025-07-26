@@ -45,7 +45,7 @@ def _read_api_key():
     file = None
     
     try:
-        file = open("api_key.txt", "r")
+        file = open("../api_key.txt", "r")
         api_key = file.readline()
     except Exception as e:
         print("Could not read api key.")

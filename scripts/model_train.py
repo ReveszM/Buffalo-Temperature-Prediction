@@ -5,8 +5,8 @@ from torch.utils.data import TensorDataset
 from torch.utils.data import DataLoader
 from torch.optim.lr_scheduler import ReduceLROnPlateau
 
-# returns the best model weights for the given model type
-# and two dictinaries containing train and validate metrics 
+# Returns the best model weights for the given model type
+# and two dictionaries containing train and validate metrics 
 # for each epoch
 def train_model(model, X_train, Y_train, X_validate, Y_validate, l2penalty, loss_fn_name = "MSE"):
     train_dataset = TensorDataset(X_train, Y_train)

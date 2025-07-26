@@ -1,6 +1,7 @@
 # This file implements a simple model, data-loading and model-evaluation
 # The goal was to experiment and learn before moving on to more robust and 
 # complex models and more modular implementations
+# This file might not run correctly anymore
 
 from math import pi, sin, cos
 import numpy as np

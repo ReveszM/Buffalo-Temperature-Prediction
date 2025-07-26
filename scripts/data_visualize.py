@@ -5,7 +5,7 @@ import matplotlib.pyplot as plt
 
 from data_load import load_data
 
-_directory = "data_visualization_plots"
+_directory = "../data_visualization_plots"
 
 # The following function creates a txt file
 # with basic statistics and the following figures:
