@@ -10,6 +10,7 @@ from model_test import test_model
 from naive_baseline_calculate import calculate_naive_baseline
 import result_log
 
+# Executes grid search over the below defined hyperparameters
 def run():
     data = load_data()
     
