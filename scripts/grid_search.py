@@ -13,19 +13,19 @@ import result_log
 def run():
     data = load_data()
     
-    # sequence_lengths = [1, 3, 10, 30]
-    # cell_types = ["rnn", "lstm"]
-    # num_layers_s = [1, 2]
-    # hidden_sizes = [32, 64, 128]
-    # l2penalties = [0, 1e-5, 1e-4, 1e-3]
+    sequence_lengths = [1, 3, 10, 30]
+    cell_types = ["rnn", "lstm"]
+    num_layers_s = [1, 2]
+    hidden_sizes = [32, 64, 128]
+    l2penalties = [0, 1e-5, 1e-4, 1e-3]
     
     
     # for testing
-    sequence_lengths = [2]
-    cell_types = ["rnn", "lstm"]
-    num_layers_s = [1]
-    hidden_sizes = [32]
-    l2penalties = [0, 1e-3, 1e-5]
+    # sequence_lengths = [2]
+    # cell_types = ["rnn", "lstm"]
+    # num_layers_s = [1]
+    # hidden_sizes = [32]
+    # l2penalties = [0, 1e-3, 1e-5]
     
     trained = result_log.load_trained()
     
