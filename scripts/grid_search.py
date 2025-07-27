@@ -6,17 +6,20 @@ from data_load import load_data
 from datasets_build import build_datasets
 from model_train import train_model
 from model_test import test_model
+from naive_baseline_calculate import calculate_naive_baseline
 
 def run():
     data = load_data()
-    X_train, Y_train, X_validate, Y_validate, X_test, Y_test = build_datasets(data, 10, 0.7, 0.2)
+    X_train, Y_train, X_validate, Y_validate, X_test, Y_test = build_datasets(data, 10, 0.7, 0.2)  
+    
     best_model_weights, train_history, validate_history = train_model(ExperimentRNN(), X_train, Y_train, X_validate, Y_validate, 0)
     _plot_training(train_history, validate_history)
     
     model = ExperimentRNN()
     model.load_state_dict(best_model_weights)
     best_model_weights, predictions, maes = test_model(X_validate, Y_validate, X_test, Y_test, model)
-    return maes
+    
+    naive_maes = calculate_naive_baseline(Y_validate, Y_test)
         
 class ExperimentRNN(nn.Module):
     def __init__(self):
