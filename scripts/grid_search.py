@@ -1,3 +1,4 @@
+import itertools
 import numpy as np
 import matplotlib.pyplot as plt
 import torch.nn as nn
@@ -10,65 +11,57 @@ from naive_baseline_calculate import calculate_naive_baseline
 
 def run():
     data = load_data()
-    X_train, Y_train, X_validate, Y_validate, X_test, Y_test = build_datasets(data, 10, 0.7, 0.2)  
     
-    best_model_weights, train_history, validate_history = train_model(ExperimentRNN(), X_train, Y_train, X_validate, Y_validate, 0)
-    _plot_training(train_history, validate_history)
+    # sequence_lengths = [1, 3, 10, 30]
+    # cell_types = ["rnn", "lstm"]
+    # num_layers_s = [1, 2]
+    # hidden_sizes = [32, 64, 128]
+    # l2penalties = [0, 1e-5, 1e-4, 1e-3]
     
-    model = ExperimentRNN()
-    model.load_state_dict(best_model_weights)
-    best_model_weights, predictions, maes = test_model(X_validate, Y_validate, X_test, Y_test, model)
     
-    naive_maes = calculate_naive_baseline(Y_validate, Y_test)
+    # for testing
+    sequence_lengths = [10]
+    cell_types = ["rnn", "lstm"]
+    num_layers_s = [1]
+    hidden_sizes = [64]
+    l2penalties = [0, 1e-3]
+    
+    for sequence_length in sequence_lengths:
+        X_train, Y_train, X_validate, Y_validate, X_test, Y_test = build_datasets(data, sequence_length, 0.7, 0.2)
         
-class ExperimentRNN(nn.Module):
-    def __init__(self):
+        naive_maes = calculate_naive_baseline(Y_validate, Y_test)
+        
+        for cell_type, num_layers, hidden_size, l2penalty in itertools.product(cell_types, num_layers_s, hidden_sizes, l2penalties):
+            model = Model(cell_type, hidden_size, num_layers)
+            best_model_weights, train_history, validate_history = train_model(model, X_train, Y_train, X_validate, Y_validate, l2penalty)
+            model = Model(cell_type, hidden_size, num_layers)
+            model.load_state_dict(best_model_weights)
+            best_model_weights, test_predictions, test_maes = test_model(X_validate, Y_validate, X_test, Y_test, model)
+    
+
+        
+        
+class Model(nn.Module):
+    def __init__(self, cell_type, hidden_size, num_layers):
         super().__init__()
         self.fc0 = nn.Linear(6, 8)
         self.act0 = nn.Tanh()
-        self.rnn0 = nn.RNN(8, 32, num_layers = 1, batch_first = True)
-        self.fc1 = nn.Linear(32, 3)
+        if cell_type == "rnn":
+            self.cell0 = nn.RNN(8, hidden_size, num_layers = num_layers, batch_first = True)
+        elif cell_type == "lstm":
+            self.cell0 = nn.LSTM(8, hidden_size, num_layers = num_layers, batch_first = True)
+        self.fc1 = nn.Linear(hidden_size, 3)
+        
+        self._init_fc_weights()
+        
+    def _init_fc_weights(self):
+        nn.init.xavier_uniform_(self.fc0.weight)
+        nn.init.xavier_uniform_(self.fc1.weight)
         
     def forward(self, x):
         x = self.fc0(x)
         x = self.act0(x)
-        x, _ = self.rnn0(x)
+        x, _ = self.cell0(x)
         x = x[:, -1]
         x = self.fc1(x)
         return x
-        
-# class ExperimentRNN(nn.Module):
-    # def __init__(self):
-        # super().__init__()
-        # self.fc0 = nn.Linear(6, 16)
-        # self.act0 = nn.Tanh()
-        # self.lstm0 = nn.LSTM(16, 32, num_layers = 1, batch_first = True)
-        # self.fc1 = nn.Linear(32, 3)
-        
-    # def forward(self, x):
-        # x = self.fc0(x)
-        # x = self.act0(x)
-        # x, _ = self.lstm0(x)
-        # x = x[:, -1]
-        # x = self.fc1(x)
-        # return x
-        
-        
-        
-def _plot_training(train_history, validate_history):
-    _plot_two(train_history["avg_loss"], validate_history["avg_loss"], "traing", "validate", "loss", "", "epoch")
-    _plot_two(train_history["avg_mae"], validate_history["avg_mae"], "traing", "validate", "avg_mae", "", "epoch")
-    
-def _plot_two(y1, y2, label1, label2, title, y_label, x_label):
-    fig, axes = plt.subplots()
-    
-    x = np.array(range(0, len(y1)))
-    
-    axes.plot(x, y1, label = label1)
-    axes.plot(x, y2, label = label2)
-    axes.set_title(title)
-    axes.set_xlabel(x_label)
-    axes.set_ylabel(y_label)
-    axes.grid()
-    axes.legend()
-    fig.savefig("experiment"+title, bbox_inches = "tight")
