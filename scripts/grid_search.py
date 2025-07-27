@@ -24,7 +24,7 @@ def run():
     sequence_lengths = [2]
     cell_types = ["rnn", "lstm"]
     num_layers_s = [1]
-    hidden_sizes = [64]
+    hidden_sizes = [32]
     l2penalties = [0, 1e-3, 1e-5]
     
     trained = result_log.load_trained()
@@ -44,9 +44,12 @@ def run():
             model.load_state_dict(best_model_weights)
             best_model_weights, test_predictions, test_maes = test_model(X_validate, Y_validate, X_test, Y_test, model)
             
-            result_log.training_done(sequence_length, cell_type, num_layers, hidden_size, l2penalty)
+            result_log.log_model(data, sequence_length, cell_type, num_layers, hidden_size, l2penalty, 
+                naive_maes, test_maes, test_predictions, train_history, validate_history, best_model_weights)
             print(sequence_length, cell_type, num_layers, hidden_size, l2penalty, "done")
     
+    print("Grid search done.")
+    return
 
         
         
