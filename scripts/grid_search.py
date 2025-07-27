@@ -8,6 +8,7 @@ from datasets_build import build_datasets
 from model_train import train_model
 from model_test import test_model
 from naive_baseline_calculate import calculate_naive_baseline
+import result_log
 
 def run():
     data = load_data()
@@ -20,11 +21,13 @@ def run():
     
     
     # for testing
-    sequence_lengths = [10]
+    sequence_lengths = [2]
     cell_types = ["rnn", "lstm"]
     num_layers_s = [1]
     hidden_sizes = [64]
-    l2penalties = [0, 1e-3]
+    l2penalties = [0, 1e-3, 1e-5]
+    
+    trained = result_log.load_trained()
     
     for sequence_length in sequence_lengths:
         X_train, Y_train, X_validate, Y_validate, X_test, Y_test = build_datasets(data, sequence_length, 0.7, 0.2)
@@ -32,11 +35,17 @@ def run():
         naive_maes = calculate_naive_baseline(Y_validate, Y_test)
         
         for cell_type, num_layers, hidden_size, l2penalty in itertools.product(cell_types, num_layers_s, hidden_sizes, l2penalties):
+            if result_log.in_trained(trained, sequence_length, cell_type, num_layers, hidden_size, l2penalty):
+                continue
+            
             model = Model(cell_type, hidden_size, num_layers)
             best_model_weights, train_history, validate_history = train_model(model, X_train, Y_train, X_validate, Y_validate, l2penalty)
             model = Model(cell_type, hidden_size, num_layers)
             model.load_state_dict(best_model_weights)
             best_model_weights, test_predictions, test_maes = test_model(X_validate, Y_validate, X_test, Y_test, model)
+            
+            result_log.training_done(sequence_length, cell_type, num_layers, hidden_size, l2penalty)
+            print(sequence_length, cell_type, num_layers, hidden_size, l2penalty, "done")
     
 
         
