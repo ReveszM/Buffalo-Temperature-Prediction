@@ -24,9 +24,9 @@ def run():
     # for testing
     # sequence_lengths = [2]
     # cell_types = ["rnn", "lstm"]
-    # num_layers_s = [1]
+    # num_layers_s = [2]
     # hidden_sizes = [32]
-    # l2penalties = [0, 1e-3, 1e-5]
+    # l2penalties = [1e-3]
     
     trained = result_log.load_trained()
     
